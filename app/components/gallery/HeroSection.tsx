@@ -40,10 +40,7 @@ export default function HeroSection() {
       </motion.div>
 
       {/* Overlay */}
-      <div className="absolute inset-0 bg-black/65" />
-
-      {/* Decorative subtle gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/40" />
+      <div className="absolute inset-0 bg-black/55" />
 
       {/* Hero Content */}
       <div className="relative z-10 flex min-h-screen items-center justify-center px-4 text-center sm:px-6">
