@@ -8,19 +8,27 @@ import { getBlockedDates, createPendingBooking } from "../../lib/firestore";
 
 const WHATSAPP_NUMBER = "61424306604";
 
-// Villa: 3 Bedroom · sleeps 6
-// $60 per night — reduced to $50 per night for stays longer than 7 nights.
-const STANDARD_NIGHTLY_RATE = 60;
-const LONG_STAY_NIGHTLY_RATE = 50;
-const LONG_STAY_THRESHOLD_NIGHTS = 7;
-
-// Published rates shown on the pricing card.
+// Villa: 3 Bedroom · sleeps 6. The guest books either one room or the full villa:
+// one room $35 per night; full villa $105 per night, $95 per night for stays over 7 nights.
 const SINGLE_ROOM_NIGHTLY_RATE = 35;
 const FULL_VILLA_NIGHTLY_RATE = 105;
 const FULL_VILLA_LONG_STAY_RATE = 95;
+const LONG_STAY_THRESHOLD_NIGHTS = 7;
 
-function nightlyRate(nights: number) {
-  return nights > LONG_STAY_THRESHOLD_NIGHTS ? LONG_STAY_NIGHTLY_RATE : STANDARD_NIGHTLY_RATE;
+type StayType = "room" | "villa";
+
+const STAY_LABELS: Record<StayType, string> = {
+  room: "One Room",
+  villa: "Full Villa",
+};
+
+function isLongStay(stay: StayType, nights: number) {
+  return stay === "villa" && nights > LONG_STAY_THRESHOLD_NIGHTS;
+}
+
+function nightlyRate(stay: StayType, nights: number) {
+  if (stay === "room") return SINGLE_ROOM_NIGHTLY_RATE;
+  return isLongStay(stay, nights) ? FULL_VILLA_LONG_STAY_RATE : FULL_VILLA_NIGHTLY_RATE;
 }
 
 function formatDate(d: Date) {
@@ -43,6 +51,7 @@ export default function BookingSection() {
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [checkIn, setCheckIn] = useState<Date | null>(null);
   const [checkOut, setCheckOut] = useState<Date | null>(null);
+  const [stay, setStay] = useState<StayType>("villa");
 
   // Form Fields
   const [name, setName] = useState("");
@@ -64,7 +73,8 @@ export default function BookingSection() {
   }, []);
 
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
-  const rate = nightlyRate(nights);
+  const rate = nightlyRate(stay, nights);
+  const longStay = isLongStay(stay, nights);
   const total = rate * nights;
 
   // Validation Logic
@@ -87,6 +97,7 @@ export default function BookingSection() {
     const message = [
       "Hello! I'd like to book Premo Heritage Villa.",
       `Name: ${name.trim()}`,
+      `Stay: ${stay === "room" ? "One room" : "Full villa (all 3 bedrooms)"}`,
       `Check-in: ${formatDate(checkIn)}`,
       `Check-out: ${formatDate(checkOut)}`,
       `Nights: ${nights}`,
@@ -122,7 +133,8 @@ export default function BookingSection() {
   function resetBooking() {
     setCheckIn(null);
     setCheckOut(null);
-    setName(""); 
+    setStay("villa");
+    setName("");
     setPhone(""); 
     setEmail("");
     setTouched({ name: false, phone: false, email: false });
@@ -286,6 +298,41 @@ export default function BookingSection() {
                     </p>
                   </div>
 
+                  {/* Stay type: one room or the full villa; the price follows it. */}
+                  <div>
+                    <p className="mb-2 font-primary text-[12px] font-bold uppercase tracking-[0.22em] text-[#7c6d63]">
+                      Stay Type
+                    </p>
+                    <div role="radiogroup" aria-label="Stay type" className="grid grid-cols-2 gap-3">
+                      {(["room", "villa"] as const).map((option) => {
+                        const selected = stay === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => setStay(option)}
+                            className={`rounded-sm border px-4 py-3 text-left transition-colors ${
+                              selected
+                                ? "border-[#8B1A1A] bg-white shadow-[0_0_0_1px_#8B1A1A]"
+                                : "border-[#e7d1c8] bg-white/60 hover:border-[#c9a99c]"
+                            }`}
+                          >
+                            <span className={`block font-secondary text-sm font-semibold ${selected ? "text-[#8B1A1A]" : "text-[#2f2520]"}`}>
+                              {STAY_LABELS[option]}
+                            </span>
+                            <span className="mt-0.5 block font-secondary text-xs text-[#9c9188]">
+                              {option === "room"
+                                ? `$${SINGLE_ROOM_NIGHTLY_RATE} / night · 1 bedroom`
+                                : `$${FULL_VILLA_NIGHTLY_RATE} / night · all 3 bedrooms`}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Date summary */}
                   <div className={`rounded-sm border p-4 transition-colors duration-300 ${datesSelected ? 'border-[#e7d1c8] bg-white' : 'border-amber-200 bg-amber-50/50'}`}>
                     <p className="font-secondary text-xs uppercase tracking-widest text-[#9c9188]">
@@ -312,15 +359,15 @@ export default function BookingSection() {
                       <div className="mt-3 border-t border-[#eee4da] pt-3">
                         <div className="flex items-center justify-between font-secondary text-sm text-[#7c6d63]">
                           <span>
-                            ${rate} × {nights} night{nights !== 1 ? "s" : ""}
+                            {STAY_LABELS[stay]} · ${rate} × {nights} night{nights !== 1 ? "s" : ""}
                           </span>
                           <span className="font-primary text-lg font-bold text-[#2f2520]">
                             ${total}
                           </span>
                         </div>
-                        {nights > LONG_STAY_THRESHOLD_NIGHTS && (
+                        {longStay && (
                           <p className="mt-1 font-secondary text-[11px] font-medium text-[#4a7c59]">
-                            Long-stay rate applied — ${LONG_STAY_NIGHTLY_RATE}/night for stays over {LONG_STAY_THRESHOLD_NIGHTS} nights
+                            Long-stay rate applied — ${FULL_VILLA_LONG_STAY_RATE}/night for stays over {LONG_STAY_THRESHOLD_NIGHTS} nights
                           </p>
                         )}
                       </div>
