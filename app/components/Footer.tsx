@@ -120,7 +120,7 @@ export default function Footer() {
               rel="noopener noreferrer"
               className="cursor-pointer font-semibold text-white/80 transition-colors duration-300 hover:text-white"
             >
-              xCaliburLabs Pvt Ltd
+              xCaliburLabz Pvt Ltd
             </a>
           </p>
         </div>
