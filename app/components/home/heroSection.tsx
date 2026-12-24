@@ -45,10 +45,10 @@ export default function heroSection() {
           transition={{ duration: 1 }}
           className="max-w-5xl"
         >
-          <h1 className="font-primary text-5xl font-black leading-tight text-white sm:text-5xl md:text-7xl">
-            Welcome to Premo Heritage
+          <h1 className="font-primary text-4xl font-black leading-tight text-white sm:text-5xl md:text-7xl">
+            Welcome to Premo
             <br />
-            Villa
+            Heritage Villa
           </h1>
 
           <p className="mx-auto mt-6 max-w-3xl font-secondary text-sm leading-8 text-gray-200 md:text-lg">
